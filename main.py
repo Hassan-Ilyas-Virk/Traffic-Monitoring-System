@@ -2,6 +2,7 @@
 Real-Time Traffic Monitoring System
 ====================================
 Vehicle detection, tracking, and counting using YOLOv10 and OpenCV.
+Metal GPU-accelerated inference for real-time performance.
 
 Usage:
     python main.py                          # webcam
@@ -13,6 +14,7 @@ Usage:
 import argparse
 import cv2
 import sys
+import time
 
 from detector import VehicleDetector, VehicleTracker
 from counter import VehicleCounter
@@ -53,11 +55,7 @@ def main():
     frame_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     frame_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     fps = cap.get(cv2.CAP_PROP_FPS) or 30
-
-    print(f"Source: {args.source} ({frame_w}x{frame_h} @ {fps:.0f} FPS)")
-    print(f"Model: {args.model} | Confidence: {args.confidence}")
-    print(f"Counting line at {args.line_ratio:.0%} of frame height | Direction: {args.direction}")
-    print("Press 'q' to quit\n")
+    frame_time = 1.0 / fps
 
     # Initialize components
     detector = VehicleDetector(model_path=args.model, confidence=args.confidence)
@@ -66,7 +64,13 @@ def main():
     counter = VehicleCounter(line_y=line_y, direction=args.direction)
     dashboard = Dashboard()
 
-    # Video writer
+    print(f"Source: {args.source} ({frame_w}x{frame_h} @ {fps:.0f} FPS)")
+    print(f"Model: {args.model} | Confidence: {args.confidence}")
+    print(f"YOLO device: {detector.device or 'cpu'}")
+    print(f"Counting line at {args.line_ratio:.0%} of frame height | Direction: {args.direction}")
+    print("Press 'q' to quit\n")
+
+    # Video writer at source FPS
     writer = None
     if args.output:
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
@@ -75,6 +79,8 @@ def main():
     frame_count = 0
     try:
         while True:
+            t0 = time.perf_counter()
+
             ret, frame = cap.read()
             if not ret:
                 break
@@ -100,7 +106,9 @@ def main():
 
             if not args.no_display:
                 cv2.imshow("Traffic Monitor", frame)
-                if cv2.waitKey(1) & 0xFF == ord("q"):
+                elapsed = time.perf_counter() - t0
+                wait_ms = max(1, int((frame_time - elapsed) * 1000))
+                if cv2.waitKey(wait_ms) & 0xFF == ord("q"):
                     break
 
     except KeyboardInterrupt:

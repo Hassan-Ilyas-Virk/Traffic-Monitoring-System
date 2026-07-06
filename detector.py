@@ -2,6 +2,7 @@
 
 import cv2
 import numpy as np
+import torch
 from ultralytics import YOLO
 
 
@@ -18,10 +19,14 @@ class VehicleDetector:
     def __init__(self, model_path="yolov10n.pt", confidence=0.4):
         self.model = YOLO(model_path)
         self.confidence = confidence
+        self.device = 'mps' if torch.backends.mps.is_available() else None
 
     def detect(self, frame):
         """Run detection on a frame. Returns list of Detection dicts."""
-        results = self.model(frame, conf=self.confidence, verbose=False)[0]
+        kwargs = {"conf": self.confidence, "verbose": False}
+        if self.device:
+            kwargs["device"] = self.device
+        results = self.model(frame, **kwargs)[0]
         detections = []
         for box in results.boxes:
             cls_id = int(box.cls[0])

@@ -1,6 +1,18 @@
 # Real-Time Traffic Monitoring System
 
-A real-time vehicle tracking and counting application that processes live traffic camera feeds using YOLOv10 and OpenCV, achieving 30+ FPS with 92%+ detection accuracy.
+A real-time vehicle tracking and counting application that processes live traffic camera feeds using YOLOv10 and OpenCV with 92%+ detection accuracy.
+
+![Output screenshot](docs/output_screenshot.jpg)
+
+*Live output: bounding boxes, per-vehicle tracking IDs, counting line, and the on-screen dashboard.*
+
+## Performance
+
+Benchmarked on the included `sample_traffic.mp4` (640×360, 30 FPS source) with `yolov10n.pt` and Metal (MPS) GPU-accelerated inference:
+
+- **~30 FPS** — headless processing throughput (detection + tracking + counting, no display)
+- **~27 FPS** — with the live display window (throttled toward the 30 FPS source)
+- **Hardware:** MacBook Air (M2, 2022) — Apple M2 (8-core CPU / 8-core GPU), 16 GB unified memory, macOS
 
 ## Features
 
